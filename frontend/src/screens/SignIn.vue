@@ -25,14 +25,6 @@ const glass = {
   backdropFilter: "blur(12px)",
 };
 
-// Accounts already in the users table on this demo instance.
-const registeredEmails = [
-  "susan.raya@quorq.ai",
-  "nils.lindqvist@hemnet.se",
-  "marta.oyelaran@proton.me",
-  "ishaan.dev@fastmail.com",
-];
-
 const mode = ref("signin");
 const email = ref("susan.raya@quorq.ai");
 const password = ref("");
@@ -112,6 +104,23 @@ async function signUp(mail) {
   timer = setTimeout(() => navigate("shelves"), 900);
 }
 
+async function signIn(mail) {
+  const { data, error } = await api.POST("/api/auth/login", {
+    body: { email: mail, password: password.value },
+  });
+
+  if (error) {
+    status.value = "idle";
+    formError.value = error.message || "That email and password do not match an account.";
+    focusField("password");
+    return;
+  }
+
+  if (data && data.sessionToken) setSessionToken(data.sessionToken);
+  status.value = "success";
+  timer = setTimeout(() => navigate("shelves"), 900);
+}
+
 function submit() {
   if (busy.value) return;
   formError.value = "";
@@ -142,18 +151,7 @@ function submit() {
     return;
   }
 
-  timer = setTimeout(() => {
-    const known = registeredEmails.includes(mail.toLowerCase());
-    if (known && password.value.length >= 8) {
-      status.value = "success";
-    } else {
-      status.value = "idle";
-      formError.value = "That email and password do not match an account.";
-      focusField("password");
-      return;
-    }
-    timer = setTimeout(() => navigate("shelves"), 900);
-  }, 850);
+  signIn(mail);
 }
 </script>
 

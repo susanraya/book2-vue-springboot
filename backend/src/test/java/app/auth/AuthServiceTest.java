@@ -67,4 +67,56 @@ class AuthServiceTest {
 
     verify(userRepository, never()).save(any(User.class));
   }
+
+  @Test
+  void testAc004SignsInWithCorrectEmailAndPasswordAndStartsASession() {
+    User existing = new User();
+    existing.setId("existing-id");
+    existing.setEmail("alice@example.com");
+    existing.setPasswordHash(
+        new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()
+            .encode("Str0ngPass1!"));
+    when(userRepository.findByEmailIgnoreCase("alice@example.com"))
+        .thenReturn(Optional.of(existing));
+    when(sessionRepository.save(any(Session.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+
+    LoginResponse response = authService.signIn("alice@example.com", "Str0ngPass1!");
+
+    assertThat(response.sessionToken()).isNotBlank();
+    ArgumentCaptor<Session> savedSession = ArgumentCaptor.forClass(Session.class);
+    verify(sessionRepository).save(savedSession.capture());
+    assertThat(savedSession.getValue().getUser()).isEqualTo(existing);
+  }
+
+  @Test
+  void testAc005RejectsAWrongPasswordWithAGenericFailure() {
+    User existing = new User();
+    existing.setId("existing-id");
+    existing.setEmail("carol@example.com");
+    existing.setPasswordHash(
+        new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()
+            .encode("Str0ngPass3!"));
+    when(userRepository.findByEmailIgnoreCase("carol@example.com"))
+        .thenReturn(Optional.of(existing));
+
+    assertThatThrownBy(() -> authService.signIn("carol@example.com", "WrongPass9!"))
+        .isInstanceOf(ApiException.class)
+        .extracting(exception -> ((ApiException) exception).getErrorCode())
+        .isEqualTo(ErrorCode.SIGN_IN_FAILED);
+
+    verify(sessionRepository, never()).save(any(Session.class));
+  }
+
+  @Test
+  void testAc005RejectsAnUnregisteredEmailWithTheSameGenericFailure() {
+    when(userRepository.findByEmailIgnoreCase("ghost@example.com")).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> authService.signIn("ghost@example.com", "AnyPass1!"))
+        .isInstanceOf(ApiException.class)
+        .extracting(exception -> ((ApiException) exception).getErrorCode())
+        .isEqualTo(ErrorCode.SIGN_IN_FAILED);
+
+    verify(sessionRepository, never()).save(any(Session.class));
+  }
 }

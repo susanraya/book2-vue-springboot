@@ -21,19 +21,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class ApiController {
 
-  /**
-   * Sign in; returns an opaque session token in the body. Failure gives one generic message not
-   * revealing which field was wrong.
-   */
-  @Operation(
-      operationId = "post_api_auth_login",
-      summary =
-          "Sign in; returns an opaque session token in the body. Failure gives one generic message not revealing which field was wrong.")
-  @PostMapping("/api/auth/login")
-  public Map<String, String> postApiAuthLogin() {
-    return Stubs.notImplemented("POST /api/auth/login");
-  }
-
   /** End the current session by revoking the token server-side. */
   @Operation(
       operationId = "post_api_auth_logout",

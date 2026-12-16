@@ -27,6 +27,10 @@ class AuthControllerTest {
     return "{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}";
   }
 
+  private static String loginJson(String email, String password) {
+    return "{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}";
+  }
+
   @Test
   void testAc001SignsUpAndReturnsSessionToken() throws Exception {
     when(authService.signUp("newuser1@example.com", "Str0ngP@ss1"))
@@ -80,5 +84,33 @@ class AuthControllerTest {
         .andExpect(jsonPath("$.message").value("password is required"));
 
     verifyNoInteractions(authService);
+  }
+
+  @Test
+  void testAc004SignsInAndReturnsSessionToken() throws Exception {
+    when(authService.signIn("alice@example.com", "Str0ngPass1!"))
+        .thenReturn(new LoginResponse("tok-2"));
+
+    mockMvc
+        .perform(
+            post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(loginJson("alice@example.com", "Str0ngPass1!")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.sessionToken").value("tok-2"));
+  }
+
+  @Test
+  void testAc005ReturnsGenericFailureWhenServiceRejectsCredentials() throws Exception {
+    when(authService.signIn(eq("carol@example.com"), eq("WrongPass9!")))
+        .thenThrow(new ApiException(ErrorCode.SIGN_IN_FAILED));
+
+    mockMvc
+        .perform(
+            post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(loginJson("carol@example.com", "WrongPass9!")))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("SIGN_IN_FAILED"));
   }
 }

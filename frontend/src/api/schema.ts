@@ -177,6 +177,13 @@ export interface components {
             email?: string;
             sessionToken?: string;
         };
+        LoginRequest: {
+            email: string;
+            password: string;
+        };
+        LoginResponse: {
+            sessionToken?: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -349,17 +356,28 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
         responses: {
-            /** @description OK */
+            /** @description Session started */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description Email or password did not match a stored account */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };

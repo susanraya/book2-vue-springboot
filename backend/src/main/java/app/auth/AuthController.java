@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Handlers for the auth signup endpoint. */
+/** Handlers for the auth signup and login endpoints. */
 @RestController
 public class AuthController {
 
@@ -40,5 +40,24 @@ public class AuthController {
   @PostMapping("/api/auth/signup")
   public SignupResponse postApiAuthSignup(@Valid @RequestBody SignupRequest body) {
     return authService.signUp(body.email(), body.password());
+  }
+
+  /**
+   * Sign in; returns an opaque session token in the body. Failure gives one generic message not
+   * revealing which field was wrong.
+   */
+  @Operation(
+      operationId = "post_api_auth_login",
+      summary =
+          "Sign in; returns an opaque session token in the body. Failure gives one generic"
+              + " message not revealing which field was wrong.")
+  @ApiResponse(responseCode = "200", description = "Session started")
+  @ApiResponse(
+      responseCode = "401",
+      description = "Email or password did not match a stored account",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
+  @PostMapping("/api/auth/login")
+  public LoginResponse postApiAuthLogin(@Valid @RequestBody LoginRequest body) {
+    return authService.signIn(body.email(), body.password());
   }
 }

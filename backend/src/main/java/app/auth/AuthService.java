@@ -51,6 +51,24 @@ public class AuthService {
     return new SignupResponse(user.getId(), user.getEmail(), session.getToken());
   }
 
+  /**
+   * Signs in with the given email and password and starts a session for the matching account.
+   *
+   * @throws ApiException with {@link ErrorCode#SIGN_IN_FAILED} when the email is not registered or
+   *     the password does not match, without revealing which
+   */
+  public LoginResponse signIn(String email, String password) {
+    User user =
+        userRepository
+            .findByEmailIgnoreCase(email)
+            .filter(candidate -> passwordEncoder.matches(password, candidate.getPasswordHash()))
+            .orElseThrow(() -> new ApiException(ErrorCode.SIGN_IN_FAILED));
+
+    Session session = startSession(user);
+
+    return new LoginResponse(session.getToken());
+  }
+
   private Session startSession(User user) {
     Session session = new Session();
     session.setToken(UUID.randomUUID().toString());

@@ -92,3 +92,53 @@ describe("SignIn sign-up flow", () => {
     expect(postMock).not.toHaveBeenCalled();
   });
 });
+
+describe("SignIn sign-in flow", () => {
+  beforeEach(() => {
+    postMock.mockReset();
+    navigateMock.mockReset();
+  });
+
+  it("[AC-004] signs in with a correct email and password and reaches the shelves", async () => {
+    const email = `member-${crypto.randomUUID()}@example.com`;
+    const sessionToken = crypto.randomUUID();
+    postMock.mockResolvedValue({
+      data: { sessionToken },
+      error: undefined,
+      response: { status: 200 },
+    });
+
+    const wrapper = mount(SignIn);
+    await wrapper.find("#email").setValue(email);
+    await wrapper.find("#password").setValue("a-strong-password");
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+
+    expect(postMock).toHaveBeenCalledWith("/api/auth/login", {
+      body: { email, password: "a-strong-password" },
+    });
+    expect(wrapper.text()).toContain("Signed in.");
+  });
+
+  it("[AC-005] shows a single generic failure message that does not name a field, and does not sign in", async () => {
+    const email = `nomatch-${crypto.randomUUID()}@example.com`;
+    postMock.mockResolvedValue({
+      data: undefined,
+      error: {
+        code: "INVALID_CREDENTIALS",
+        message: "That email and password do not match an account.",
+      },
+      response: { status: 401 },
+    });
+
+    const wrapper = mount(SignIn);
+    await wrapper.find("#email").setValue(email);
+    await wrapper.find("#password").setValue("wrong-password");
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("That email and password do not match an account.");
+    expect(wrapper.text()).not.toContain("Signed in.");
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+});
