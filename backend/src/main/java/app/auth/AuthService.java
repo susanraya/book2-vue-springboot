@@ -62,7 +62,9 @@ public class AuthService {
         userRepository
             .findByEmailIgnoreCase(email)
             .filter(candidate -> passwordEncoder.matches(password, candidate.getPasswordHash()))
-            .orElseThrow(() -> new ApiException(ErrorCode.SIGN_IN_FAILED));
+            .orElseThrow(() ->
+                new ApiException(
+                    ErrorCode.SIGN_IN_FAILED, "Those sign-in details could not be verified."));
 
     Session session = startSession(user);
 
