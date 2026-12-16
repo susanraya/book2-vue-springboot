@@ -7,7 +7,11 @@ Pushes to `main` run `.github/workflows/deploy.yml`, which builds the API image 
 <!-- sdlc:auto:end how-it-deploys -->
 
 <!-- sdlc:auto:start environments -->
-_No environments recorded._
+| Name | Service | Runtime | Scaling | Environment |
+|---|---|---|---|---|
+| SPA Host | Vue 3 static build served from S3 + CloudFront | Static assets | CDN edge, no app scaling | dev |
+| API Service | Spring Boot 4.1 API | JVM 21 container on AWS (ECS/App Runner) | 1 instance in dev, horizontally scalable | dev |
+| Database | PostgreSQL 16 | Amazon RDS for PostgreSQL 16 | single instance in dev | dev |
 <!-- sdlc:auto:end environments -->
 
 <!-- sdlc:auto:start live -->
@@ -15,5 +19,12 @@ _Not deployed yet._
 <!-- sdlc:auto:end live -->
 
 <!-- sdlc:auto:start topology -->
-_No deployment topology recorded._
+```mermaid
+graph LR
+  n_SPA_Host["SPA Host<br/>Vue 3 static build served from S3 + CloudFront"]
+  n_API_Service["API Service<br/>Spring Boot 4.1 API"]
+  n_Database["Database<br/>PostgreSQL 16"]
+  n_SPA_Host -->|"HTTPS"| n_API_Service
+  n_API_Service -->|"TCP/TLS (JDBC)"| n_Database
+```
 <!-- sdlc:auto:end topology -->
