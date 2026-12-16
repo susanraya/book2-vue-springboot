@@ -6,7 +6,9 @@ import org.springframework.http.HttpStatus;
 public enum ErrorCode {
   EMAIL_ALREADY_IN_USE(HttpStatus.CONFLICT, "An account already exists for this email address."),
   SIGN_IN_FAILED(HttpStatus.UNAUTHORIZED, "The email or password is incorrect."),
-  VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "One or more fields are invalid.");
+  VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "One or more fields are invalid."),
+  NOT_AUTHENTICATED(
+      HttpStatus.UNAUTHORIZED, "No valid session was presented; sign in and try again.");
 
   private final HttpStatus status;
   private final String message;

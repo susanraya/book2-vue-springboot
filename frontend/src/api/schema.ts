@@ -184,6 +184,10 @@ export interface components {
         LoginResponse: {
             sessionToken?: string;
         };
+        MeResponse: {
+            userId?: string;
+            email?: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -509,15 +513,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description The signed-in user */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description No session, or the session has expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };

@@ -16,10 +16,28 @@ export const routes: RouteRecordRaw[] = [
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { RouterLink, RouterView, useRoute } from "vue-router";
+import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
+
+import { api } from "@/api/client";
+import { clearSessionToken } from "@/lib/api";
 
 const route = useRoute();
+const router = useRouter();
 const bare = computed(() => route.meta.bare === true);
+
+// A signed-out visitor (or one whose session has expired) is confined to the
+// sign-in/sign-up screens (marked `bare` above): every other navigation is checked
+// against GET /api/me first, and sent back to sign-in -- with no shelf or book data
+// rendered -- when it fails. AC-008, AC-009.
+router.beforeEach(async (to) => {
+  if (to.meta.bare === true) return true;
+  const { error } = await api.GET("/api/me");
+  if (error) {
+    clearSessionToken();
+    return { path: "/sign-in" };
+  }
+  return true;
+});
 
 function linkClass(path: string): string {
   const active = path === "/" ? route.path === "/" : route.path.startsWith(path);

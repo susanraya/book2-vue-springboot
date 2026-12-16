@@ -1,8 +1,16 @@
 package app.api;
 
 import app.Stubs;
+import app.model.SessionRepository;
+import app.model.User;
+import app.security.SessionAuthenticationFilter;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -15,28 +23,41 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <p>Endpoints the approved API spec declares without naming a component that owns them.
  *
- * <p>Every handler is a stub returning a placeholder. The shape comes from the approved API spec;
- * the behaviour does not exist yet.
+ * <p>Most handlers are stubs returning a placeholder. The shape comes from the approved API spec;
+ * the behaviour does not exist yet. GET /api/me and POST /api/auth/logout are implemented: they
+ * back the session-aware route guard of US-004.
  */
 @RestController
 public class ApiController {
+
+  private final SessionRepository sessionRepository;
+
+  public ApiController(SessionRepository sessionRepository) {
+    this.sessionRepository = sessionRepository;
+  }
 
   /** End the current session by revoking the token server-side. */
   @Operation(
       operationId = "post_api_auth_logout",
       summary = "End the current session by revoking the token server-side.")
   @PostMapping("/api/auth/logout")
-  public Map<String, String> postApiAuthLogout() {
-    return Stubs.notImplemented("POST /api/auth/logout");
+  public Map<String, String> postApiAuthLogout(HttpServletRequest request) {
+    SessionAuthenticationFilter.extractToken(request).ifPresent(sessionRepository::deleteById);
+    return Map.of("status", "ok");
   }
 
   /** Return the signed-in user; used by the SPA route guard. */
   @Operation(
       operationId = "get_api_me",
       summary = "Return the signed-in user; used by the SPA route guard.")
+  @ApiResponse(responseCode = "200", description = "The signed-in user")
+  @ApiResponse(
+      responseCode = "401",
+      description = "No session, or the session has expired",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
   @GetMapping("/api/me")
-  public Map<String, String> getApiMe() {
-    return Stubs.notImplemented("GET /api/me");
+  public MeResponse getApiMe(@AuthenticationPrincipal User user) {
+    return new MeResponse(user.getId(), user.getEmail());
   }
 
   /** List the signed-in user's shelves (own only). */
