@@ -177,6 +177,9 @@ export interface components {
             email?: string;
             sessionToken?: string;
         };
+        LogoutResponse: {
+            status?: string;
+        };
         LoginRequest: {
             email: string;
             password: string;
@@ -340,15 +343,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description The session was ended */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["LogoutResponse"];
+                };
+            };
+            /** @description No session, or the session has already expired or been revoked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };

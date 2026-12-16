@@ -28,7 +28,8 @@ const bare = computed(() => route.meta.bare === true);
 // A signed-out visitor (or one whose session has expired) is confined to the
 // sign-in/sign-up screens (marked `bare` above): every other navigation is checked
 // against GET /api/me first, and sent back to sign-in -- with no shelf or book data
-// rendered -- when it fails. AC-008, AC-009.
+// rendered -- when it fails. This is what keeps a shelf or book page out of reach right
+// after sign-out, and after a session expires. AC-007, AC-008, AC-009.
 router.beforeEach(async (to) => {
   if (to.meta.bare === true) return true;
   const { error } = await api.GET("/api/me");

@@ -103,6 +103,53 @@ class SessionAuthenticationFilterTest {
   }
 
   @Test
+  void testAc006ARevokedSessionTokenNoLongerAuthenticates() throws Exception {
+    // the token's row no longer exists: logout (US-003) revokes a session by deleting it
+    SessionRepository sessionRepository = mock(SessionRepository.class);
+    UserRepository userRepository = mock(UserRepository.class);
+    when(sessionRepository.findById("tok-revoked")).thenReturn(Optional.empty());
+
+    SessionAuthenticationFilter filter =
+        new SessionAuthenticationFilter(sessionRepository, userRepository);
+    HttpServletRequest request = mock(HttpServletRequest.class);
+    HttpServletResponse response = mock(HttpServletResponse.class);
+    FilterChain chain = mock(FilterChain.class);
+    when(request.getHeader("Authorization")).thenReturn("Bearer tok-revoked");
+
+    filter.doFilter(request, response, chain);
+
+    assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    verify(chain).doFilter(request, response);
+  }
+
+  @Test
+  void testAc007AnExpiredSessionDoesNotGrantAccessToAShelfOrBookPage() throws Exception {
+    // AC-007: once a session has expired, no shelf or book page is reachable with its token
+    SessionRepository sessionRepository = mock(SessionRepository.class);
+    UserRepository userRepository = mock(UserRepository.class);
+    User user = new User();
+    user.setId("user-2");
+    user.setEmail("felix@example.com");
+    Session session = new Session();
+    session.setToken("tok-felix-expired");
+    session.setUser(user);
+    session.setExpiresAt(LocalDateTime.now().minusMinutes(1));
+    when(sessionRepository.findById("tok-felix-expired")).thenReturn(Optional.of(session));
+
+    SessionAuthenticationFilter filter =
+        new SessionAuthenticationFilter(sessionRepository, userRepository);
+    HttpServletRequest request = mock(HttpServletRequest.class);
+    HttpServletResponse response = mock(HttpServletResponse.class);
+    FilterChain chain = mock(FilterChain.class);
+    when(request.getHeader("Authorization")).thenReturn("Bearer tok-felix-expired");
+
+    filter.doFilter(request, response, chain);
+
+    assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    verify(chain).doFilter(request, response);
+  }
+
+  @Test
   void testAc009LeavesUnauthenticatedWhenTokenIsUnknown() throws Exception {
     SessionRepository sessionRepository = mock(SessionRepository.class);
     UserRepository userRepository = mock(UserRepository.class);

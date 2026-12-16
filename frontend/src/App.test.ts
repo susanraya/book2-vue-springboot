@@ -28,6 +28,42 @@ describe("App", () => {
     expect(wrapper.text()).toContain("My Shelves");
   });
 
+  it("[AC-007] blocks a shelf page right after sign-out and shows the sign-in page instead", async () => {
+    getMock.mockResolvedValue({
+      data: undefined,
+      error: { code: "UNAUTHENTICATED", message: "Not signed in." },
+    });
+    const router = createRouter({ history: createMemoryHistory(), routes });
+    await router.push("/sign-in");
+    await router.isReady();
+    const wrapper = mount(App, { global: { plugins: [router] } });
+    await flushPromises();
+
+    await router.push("/shelves");
+    await flushPromises();
+
+    expect(router.currentRoute.value.path).toBe("/sign-in");
+    expect(wrapper.text()).not.toContain("My Shelves");
+  });
+
+  it("[AC-007] blocks a book page right after sign-out and shows the sign-in page instead", async () => {
+    getMock.mockResolvedValue({
+      data: undefined,
+      error: { code: "UNAUTHENTICATED", message: "Not signed in." },
+    });
+    const router = createRouter({ history: createMemoryHistory(), routes });
+    await router.push("/sign-in");
+    await router.isReady();
+    const wrapper = mount(App, { global: { plugins: [router] } });
+    await flushPromises();
+
+    await router.push("/shelf-detail");
+    await flushPromises();
+
+    expect(router.currentRoute.value.path).toBe("/sign-in");
+    expect(wrapper.text()).not.toContain("Winter reading, 2026");
+  });
+
   it("[AC-008] redirects a signed-out visitor requesting any other page to sign-in, with no shelves or books shown", async () => {
     getMock.mockResolvedValue({
       data: undefined,

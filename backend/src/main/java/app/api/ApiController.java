@@ -40,10 +40,15 @@ public class ApiController {
   @Operation(
       operationId = "post_api_auth_logout",
       summary = "End the current session by revoking the token server-side.")
+  @ApiResponse(responseCode = "200", description = "The session was ended")
+  @ApiResponse(
+      responseCode = "401",
+      description = "No session, or the session has already expired or been revoked",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
   @PostMapping("/api/auth/logout")
-  public Map<String, String> postApiAuthLogout(HttpServletRequest request) {
+  public LogoutResponse postApiAuthLogout(HttpServletRequest request) {
     SessionAuthenticationFilter.extractToken(request).ifPresent(sessionRepository::deleteById);
-    return Map.of("status", "ok");
+    return new LogoutResponse("ok");
   }
 
   /** Return the signed-in user; used by the SPA route guard. */

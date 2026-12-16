@@ -4,6 +4,8 @@ import { Button, Input, Label, Badge, Empty } from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
+import { api } from "@/api/client";
+import { clearSessionToken } from "@/lib/api";
 
 const {
   IconPlus,
@@ -159,6 +161,17 @@ function focusNameField() {
   const node = el && el.$el ? el.$el : el;
   if (node && node.focus) node.focus();
 }
+
+// Signing out ends the session server-side and clears the locally stored token before
+// returning to the sign-in page, whatever the server answers with. AC-006.
+async function signOut() {
+  try {
+    await api.POST("/api/auth/logout");
+  } finally {
+    clearSessionToken();
+    navigate("sign-in");
+  }
+}
 </script>
 
 <template>
@@ -193,7 +206,8 @@ function focusNameField() {
             boxShadow: lift,
             outlineColor: brand.accentColor,
           }"
-          @click="navigate('sign-in')"
+          data-testid="sign-out-btn"
+          @click="signOut"
         >
           Sign out
         </button>

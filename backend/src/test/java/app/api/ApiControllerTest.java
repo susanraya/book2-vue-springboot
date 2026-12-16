@@ -48,6 +48,20 @@ class ApiControllerTest {
   }
 
   @Test
+  void testAc006LogoutEndsTheSessionByRevokingItsToken() {
+    SessionRepository sessionRepository = mock(SessionRepository.class);
+    ApiController controller = new ApiController(sessionRepository);
+
+    HttpServletRequest request = mock(HttpServletRequest.class);
+    when(request.getHeader("Authorization")).thenReturn("Bearer tok-2");
+
+    LogoutResponse response = controller.postApiAuthLogout(request);
+
+    verify(sessionRepository).deleteById(eq("tok-2"));
+    assertThat(response.status()).isEqualTo("ok");
+  }
+
+  @Test
   void testAc009LogoutWithNoBearerTokenDeletesNothing() {
     SessionRepository sessionRepository = mock(SessionRepository.class);
     ApiController controller = new ApiController(sessionRepository);
