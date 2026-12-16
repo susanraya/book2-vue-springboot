@@ -22,23 +22,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class ApiController {
 
   /**
-   * Create an account with email and password (both required, email unique) and start a session.
-   */
-  @Operation(
-      operationId = "post_api_auth_signup",
-      summary = "Create an account with email and password (both required, email unique) and start a session.")
-  @PostMapping("/api/auth/signup")
-  public Map<String, String> postApiAuthSignup() {
-    return Stubs.notImplemented("POST /api/auth/signup");
-  }
-
-  /**
    * Sign in; returns an opaque session token in the body. Failure gives one generic message not
    * revealing which field was wrong.
    */
   @Operation(
       operationId = "post_api_auth_login",
-      summary = "Sign in; returns an opaque session token in the body. Failure gives one generic message not revealing which field was wrong.")
+      summary =
+          "Sign in; returns an opaque session token in the body. Failure gives one generic message not revealing which field was wrong.")
   @PostMapping("/api/auth/login")
   public Map<String, String> postApiAuthLogin() {
     return Stubs.notImplemented("POST /api/auth/login");
@@ -64,7 +54,8 @@ public class ApiController {
 
   /** List the signed-in user's shelves (own only). */
   @Operation(
-      operationId = "get_api_shelves", summary = "List the signed-in user's shelves (own only).")
+      operationId = "get_api_shelves",
+      summary = "List the signed-in user's shelves (own only).")
   @GetMapping("/api/shelves")
   public Map<String, String> getApiShelves() {
     return Stubs.notImplemented("GET /api/shelves");
@@ -100,7 +91,8 @@ public class ApiController {
   /** List a shelf's books newest-first (no pagination); each shows title, author, read state. */
   @Operation(
       operationId = "get_api_shelves_by_shelfid_books",
-      summary = "List a shelf's books newest-first (no pagination); each shows title, author, read state.")
+      summary =
+          "List a shelf's books newest-first (no pagination); each shows title, author, read state.")
   @GetMapping("/api/shelves/{shelfId}/books")
   public Map<String, String> getApiShelvesByShelfidBooks(@PathVariable("shelfId") String shelfId) {
     return Stubs.notImplemented("GET /api/shelves/{shelfId}/books");
@@ -109,7 +101,8 @@ public class ApiController {
   /** Add a book (title and author required) to a shelf below capacity; defaults to unread. */
   @Operation(
       operationId = "post_api_shelves_by_shelfid_books",
-      summary = "Add a book (title and author required) to a shelf below capacity; defaults to unread.")
+      summary =
+          "Add a book (title and author required) to a shelf below capacity; defaults to unread.")
   @PostMapping("/api/shelves/{shelfId}/books")
   public Map<String, String> postApiShelvesByShelfidBooks(@PathVariable("shelfId") String shelfId) {
     return Stubs.notImplemented("POST /api/shelves/{shelfId}/books");
