@@ -99,7 +99,7 @@ class Us003LogoutIT {
                 .header("Authorization", "Bearer " + tok)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Fiction\"}"))
-        .andExpect(status().isOk());
+        .andExpect(status().isCreated());
 
     mockMvc
         .perform(post("/api/auth/logout").header("Authorization", "Bearer " + tok))
