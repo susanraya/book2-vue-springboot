@@ -13,11 +13,16 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 /** Handler for the shelf creation endpoint of US-006. */
 @RestController
 public class ShelfController {
+
+  private final ShelfService shelfService;
+
+  public ShelfController(ShelfService shelfService) {
+    this.shelfService = shelfService;
+  }
 
   /** Create a shelf; name 1-100 chars, unique per user. */
   @Operation(
@@ -36,6 +41,6 @@ public class ShelfController {
   @PostMapping("/api/shelves")
   public ShelfResponse postApiShelves(
       @AuthenticationPrincipal User user, @Valid @RequestBody ShelfRequest body) {
-    throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED);
+    return ShelfResponse.from(shelfService.createShelf(user, body.name()));
   }
 }

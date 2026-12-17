@@ -71,11 +71,18 @@ const filtered = computed(() => {
   return shelves.value.filter((s) => s.name.toLowerCase().includes(q));
 });
 
-function validate(name, selfId) {
+function basicNameProblem(name) {
   const trimmed = name.trim();
   if (!trimmed) return "Enter a name for the shelf.";
   if (trimmed.length > MAX_NAME)
     return "Keep the name to " + MAX_NAME + " characters. That one is " + trimmed.length + ".";
+  return "";
+}
+
+function validate(name, selfId) {
+  const problem = basicNameProblem(name);
+  if (problem) return problem;
+  const trimmed = name.trim();
   const clash = shelves.value.find(
     (s) => s.id !== selfId && s.name.toLowerCase() === trimmed.toLowerCase(),
   );
@@ -83,14 +90,28 @@ function validate(name, selfId) {
   return "";
 }
 
-function createShelf() {
+// Creating a shelf goes through the API so a name already used by the signed-in user is
+// rejected server-side: a successful creation still adds the new shelf locally. AC-014.
+async function createShelf() {
   notice.value = "";
-  const problem = validate(draftName.value, null);
+  const trimmed = draftName.value.trim();
+  const problem = basicNameProblem(draftName.value);
   createError.value = problem;
   if (problem) return;
+
+  const { data, error } = await api.POST("/api/shelves", { body: { name: trimmed } });
+  if (error) {
+    createError.value =
+      error.code === "SHELF_NAME_ALREADY_USED"
+        ? 'That name is taken. You already have a shelf called "' + trimmed + '".'
+        : "Something went wrong creating the shelf. Try again.";
+    return;
+  }
+
+  createError.value = "";
   const shelf = {
-    id: Date.now(),
-    name: draftName.value.trim(),
+    id: data?.shelfId ?? Date.now(),
+    name: data?.name ?? trimmed,
     bookCount: 0,
     createdAt: "16 Dec 2026",
   };

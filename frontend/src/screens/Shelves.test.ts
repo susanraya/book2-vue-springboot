@@ -54,3 +54,51 @@ describe("Shelves sign-out", () => {
     expect(navigateMock).toHaveBeenCalledWith("sign-in");
   });
 });
+
+describe("Shelves create shelf", () => {
+  beforeEach(() => {
+    postMock.mockReset();
+    navigateMock.mockReset();
+    clearSessionTokenMock.mockReset();
+  });
+
+  it("[AC-014] shows a name-is-taken message and does not add a shelf when the name is already used", async () => {
+    postMock.mockResolvedValue({
+      data: undefined,
+      error: {
+        code: "SHELF_NAME_ALREADY_USED",
+        message: "A shelf with this name already exists.",
+      },
+    });
+
+    const wrapper = mount(Shelves);
+    const attempted = "Shelf-" + crypto.randomUUID();
+
+    await wrapper.get("#shelf-name").setValue(attempted);
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(postMock).toHaveBeenCalledWith("/api/shelves", { body: { name: attempted } });
+    expect(wrapper.text()).toContain("That name is taken");
+    expect(wrapper.text()).not.toContain("created. It is empty for now.");
+  });
+
+  it("[AC-014] adds the new shelf when creation succeeds", async () => {
+    const newId = crypto.randomUUID();
+    const newName = "Shelf-" + crypto.randomUUID();
+    postMock.mockResolvedValue({
+      data: { shelfId: newId, name: newName },
+      error: undefined,
+    });
+
+    const wrapper = mount(Shelves);
+
+    await wrapper.get("#shelf-name").setValue(newName);
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(postMock).toHaveBeenCalledWith("/api/shelves", { body: { name: newName } });
+    expect(wrapper.text()).toContain(newName);
+    expect(wrapper.text()).toContain("created. It is empty for now.");
+  });
+});

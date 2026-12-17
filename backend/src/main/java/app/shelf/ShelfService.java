@@ -40,8 +40,11 @@ public class ShelfService {
     return result;
   }
 
-  /** Creates a shelf owned by the given user. */
+  /** Creates a shelf owned by the given user; rejects a name already used by this user. */
   public Shelve createShelf(User user, String name) {
+    if (!shelveRepository.findByUserIdAndNameIgnoreCase(user.getId(), name).isEmpty()) {
+      throw new ApiException(ErrorCode.SHELF_NAME_ALREADY_USED);
+    }
     Shelve shelf = new Shelve();
     shelf.setId(UUID.randomUUID().toString());
     shelf.setUser(user);
