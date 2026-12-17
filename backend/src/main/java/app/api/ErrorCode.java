@@ -9,7 +9,8 @@ public enum ErrorCode {
   VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "One or more fields are invalid."),
   NOT_AUTHENTICATED(
       HttpStatus.UNAUTHORIZED, "No valid session was presented; sign in and try again."),
-  SHELF_NAME_ALREADY_USED(HttpStatus.CONFLICT, "A shelf with this name already exists.");
+  SHELF_NAME_ALREADY_USED(HttpStatus.CONFLICT, "A shelf with this name already exists."),
+  SHELF_NOT_FOUND(HttpStatus.NOT_FOUND, "No shelf with this id exists for the signed-in user.");
 
   private final HttpStatus status;
   private final String message;

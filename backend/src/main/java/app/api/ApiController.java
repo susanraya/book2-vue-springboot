@@ -17,6 +17,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -112,11 +114,16 @@ public class ApiController {
   @Operation(
       operationId = "delete_api_shelves_by_shelfid",
       summary = "Delete a shelf the user owns and all its books (cascade).")
+  @ApiResponse(responseCode = "204", description = "The shelf and its books were deleted")
+  @ApiResponse(
+      responseCode = "404",
+      description = "No shelf with this id is owned by the signed-in user",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
+  @ResponseStatus(HttpStatus.NO_CONTENT)
   @DeleteMapping("/api/shelves/{shelfId}")
-  public Map<String, String> deleteApiShelvesByShelfid(
+  public void deleteApiShelvesByShelfid(
       @AuthenticationPrincipal User user, @PathVariable("shelfId") String shelfId) {
     shelfService.deleteShelf(user, shelfId);
-    return Map.of("status", "ok");
   }
 
   /** List a shelf's books newest-first (no pagination); each shows title, author, read state. */

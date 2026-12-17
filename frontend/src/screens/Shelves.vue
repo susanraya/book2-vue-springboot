@@ -163,26 +163,37 @@ function askDelete(shelf) {
   flash.value = "";
 }
 
-function deleteShelf(shelf) {
-  shelves.value = shelves.value.filter((s) => s.id !== shelf.id);
+// Deleting a shelf goes through the API: a successful delete removes the shelf (and so
+// its books) from the displayed list without touching any other shelf. AC-021, AC-022.
+async function deleteShelf(shelf) {
+  const { error } = await api.DELETE("/api/shelves/{shelfId}", {
+    params: { path: { shelfId: shelf.id } },
+  });
   confirmId.value = null;
-  if (shelf.name === "Lent out") {
+  if (error) {
     notice.value =
-      '"' +
-      shelf.name +
-      '" was already gone. It was deleted from another sign-in, so there was nothing to find. Your list is up to date now.';
+      error.code === "SHELF_NOT_FOUND"
+        ? '"' +
+          shelf.name +
+          '" was already gone. It was deleted from another sign-in, so there was nothing to find. Your list is up to date now.'
+        : "Something went wrong deleting the shelf. Try again.";
+    if (error.code === "SHELF_NOT_FOUND") {
+      shelves.value = shelves.value.filter((s) => s.id !== shelf.id);
+    }
     flash.value = "";
-  } else {
-    notice.value = "";
-    flash.value =
-      'Deleted "' +
-      shelf.name +
-      '" and its ' +
-      shelf.bookCount +
-      " " +
-      (shelf.bookCount === 1 ? "book" : "books") +
-      ".";
+    return;
   }
+
+  shelves.value = shelves.value.filter((s) => s.id !== shelf.id);
+  notice.value = "";
+  flash.value =
+    'Deleted "' +
+    shelf.name +
+    '" and its ' +
+    shelf.bookCount +
+    " " +
+    (shelf.bookCount === 1 ? "book" : "books") +
+    ".";
 }
 
 async function refresh() {

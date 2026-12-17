@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const postMock = vi.fn();
 const getMock = vi.fn();
 const patchMock = vi.fn();
+const deleteMock = vi.fn();
 const navigateMock = vi.fn();
 const clearSessionTokenMock = vi.fn();
 
@@ -12,6 +13,7 @@ vi.mock("@/api/client", () => ({
     POST: (...args: unknown[]) => postMock(...args),
     GET: (...args: unknown[]) => getMock(...args),
     PATCH: (...args: unknown[]) => patchMock(...args),
+    DELETE: (...args: unknown[]) => deleteMock(...args),
   },
 }));
 
@@ -244,5 +246,74 @@ describe("Shelves rename shelf", () => {
 
     expect(wrapper.text()).toContain("Keep the name to 100 characters");
     expect(patchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("Shelves delete shelf", () => {
+  beforeEach(() => {
+    postMock.mockReset();
+    getMock.mockReset();
+    deleteMock.mockReset();
+    navigateMock.mockReset();
+    clearSessionTokenMock.mockReset();
+  });
+
+  async function mountWithShelves() {
+    const idA = crypto.randomUUID();
+    const idB = crypto.randomUUID();
+    const nameA = "Shelf-" + crypto.randomUUID();
+    const nameB = "Shelf-" + crypto.randomUUID();
+    getMock.mockResolvedValue({
+      data: [
+        { shelfId: idA, name: nameA },
+        { shelfId: idB, name: nameB },
+      ],
+      error: undefined,
+    });
+
+    const wrapper = mount(Shelves);
+    await flushPromises();
+    return { wrapper, idA, idB, nameA, nameB };
+  }
+
+  it("[AC-021] deletes the shelf and its books, removing it from the list", async () => {
+    const { wrapper, idA, nameA, nameB } = await mountWithShelves();
+    deleteMock.mockResolvedValue({ data: undefined, error: undefined });
+
+    await wrapper.get(`[aria-label="Delete the shelf ${nameA}"]`).trigger("click");
+    await wrapper.get(`[aria-label="Confirm deleting ${nameA}"] button`).trigger("click");
+    await flushPromises();
+
+    expect(deleteMock).toHaveBeenCalledWith("/api/shelves/{shelfId}", {
+      params: { path: { shelfId: idA } },
+    });
+    expect(wrapper.find(`[aria-label="Delete the shelf ${nameA}"]`).exists()).toBe(false);
+    expect(wrapper.text()).toContain('Deleted "' + nameA + '"');
+  });
+
+  it("[AC-022] leaves the other shelves in the list unaffected", async () => {
+    const { wrapper, idA, nameA, nameB } = await mountWithShelves();
+    deleteMock.mockResolvedValue({ data: undefined, error: undefined });
+
+    await wrapper.get(`[aria-label="Delete the shelf ${nameA}"]`).trigger("click");
+    await wrapper.get(`[aria-label="Confirm deleting ${nameA}"] button`).trigger("click");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain(nameB);
+  });
+
+  it("[AC-021] shows an error and keeps the shelf when the delete call fails", async () => {
+    const { wrapper, idA, nameA } = await mountWithShelves();
+    deleteMock.mockResolvedValue({
+      data: undefined,
+      error: { code: "SERVER_ERROR", message: "Something broke." },
+    });
+
+    await wrapper.get(`[aria-label="Delete the shelf ${nameA}"]`).trigger("click");
+    await wrapper.get(`[aria-label="Confirm deleting ${nameA}"] button`).trigger("click");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Something went wrong deleting the shelf");
+    expect(wrapper.text()).toContain(nameA);
   });
 });

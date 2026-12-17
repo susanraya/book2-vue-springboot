@@ -64,9 +64,13 @@ public class ShelfService {
     return shelveRepository.save(shelf);
   }
 
-  /** Deletes a shelf the given user owns, and every book on it. */
+  /** Deletes a shelf the given user owns, and every book on it; other shelves are untouched. */
   public void deleteShelf(User user, String shelfId) {
-    Shelve shelf = ownedShelf(user, shelfId);
+    Shelve shelf =
+        shelveRepository
+            .findById(shelfId)
+            .filter(found -> found.getUser().getId().equals(user.getId()))
+            .orElseThrow(() -> new ApiException(ErrorCode.SHELF_NOT_FOUND));
     bookRepository.findAll().stream()
         .filter(book -> book.getShelf().getId().equals(shelf.getId()))
         .forEach(book -> bookRepository.deleteById(book.getId()));

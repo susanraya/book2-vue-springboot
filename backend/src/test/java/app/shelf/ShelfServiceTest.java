@@ -169,6 +169,98 @@ class ShelfServiceTest {
   }
 
   @Test
+  void testAc021DeletingAShelfDeletesItAndAllItsBooks() {
+    User alice = new User();
+    alice.setId("user-alice");
+    Shelve shelf = new Shelve();
+    shelf.setId("shelf-1");
+    shelf.setUser(alice);
+    shelf.setName("Mystery Novels");
+
+    app.model.Book book1 = new app.model.Book();
+    book1.setId("book-1");
+    book1.setShelf(shelf);
+    app.model.Book book2 = new app.model.Book();
+    book2.setId("book-2");
+    book2.setShelf(shelf);
+
+    when(shelveRepository.findById("shelf-1")).thenReturn(java.util.Optional.of(shelf));
+    when(bookRepository.findAll()).thenReturn(List.of(book1, book2));
+
+    shelfService.deleteShelf(alice, "shelf-1");
+
+    verify(bookRepository).deleteById("book-1");
+    verify(bookRepository).deleteById("book-2");
+    verify(shelveRepository).deleteById("shelf-1");
+  }
+
+  @Test
+  void testAc022DeletingAShelfLeavesOtherShelvesAndTheirBooksUntouched() {
+    User alice = new User();
+    alice.setId("user-alice");
+    Shelve toDelete = new Shelve();
+    toDelete.setId("shelf-1");
+    toDelete.setUser(alice);
+    toDelete.setName("Mystery Novels");
+    Shelve other = new Shelve();
+    other.setId("shelf-2");
+    other.setUser(alice);
+    other.setName("Sci-Fi Favorites");
+
+    app.model.Book ownBook = new app.model.Book();
+    ownBook.setId("book-1");
+    ownBook.setShelf(toDelete);
+    app.model.Book otherBook = new app.model.Book();
+    otherBook.setId("book-2");
+    otherBook.setShelf(other);
+
+    when(shelveRepository.findById("shelf-1")).thenReturn(java.util.Optional.of(toDelete));
+    when(bookRepository.findAll()).thenReturn(List.of(ownBook, otherBook));
+
+    shelfService.deleteShelf(alice, "shelf-1");
+
+    verify(bookRepository).deleteById("book-1");
+    verify(bookRepository, never()).deleteById("book-2");
+    verify(shelveRepository).deleteById("shelf-1");
+    verify(shelveRepository, never()).deleteById("shelf-2");
+  }
+
+  @Test
+  void testAc021RejectsDeletingAShelfOwnedByAnotherUser() {
+    User alice = new User();
+    alice.setId("user-alice");
+    User bob = new User();
+    bob.setId("user-bob");
+    Shelve bobsShelf = new Shelve();
+    bobsShelf.setId("shelf-9");
+    bobsShelf.setUser(bob);
+    bobsShelf.setName("Bob's Shelf");
+    when(shelveRepository.findById("shelf-9")).thenReturn(java.util.Optional.of(bobsShelf));
+
+    assertThatThrownBy(() -> shelfService.deleteShelf(alice, "shelf-9"))
+        .isInstanceOf(ApiException.class)
+        .extracting(exception -> ((ApiException) exception).getErrorCode())
+        .isEqualTo(ErrorCode.SHELF_NOT_FOUND);
+
+    verify(shelveRepository, never()).deleteById(any(String.class));
+    verify(bookRepository, never()).deleteById(any(String.class));
+  }
+
+  @Test
+  void testAc021DeletingANonexistentShelfFailsCleanly() {
+    User alice = new User();
+    alice.setId("user-alice");
+    when(shelveRepository.findById("shelf-missing")).thenReturn(java.util.Optional.empty());
+
+    assertThatThrownBy(() -> shelfService.deleteShelf(alice, "shelf-missing"))
+        .isInstanceOf(ApiException.class)
+        .extracting(exception -> ((ApiException) exception).getErrorCode())
+        .isEqualTo(ErrorCode.SHELF_NOT_FOUND);
+
+    verify(shelveRepository, never()).deleteById(any(String.class));
+  }
+
+  @Test
   void testAc018RejectsRenamingAShelfOwnedByAnotherUser() {
     User maria = new User();
     maria.setId("user-maria");
