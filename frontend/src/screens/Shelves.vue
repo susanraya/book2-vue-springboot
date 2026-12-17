@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { Button, Input, Label, Badge, Empty } from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
@@ -32,18 +32,11 @@ const ease =
 const focusRing =
   "outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 
-const shelves = ref([
-  { id: 7, name: "Read in 2026", bookCount: 23, createdAt: "4 Jan 2026" },
-  { id: 6, name: "To read next", bookCount: 17, createdAt: "2 Feb 2026" },
-  { id: 5, name: "Kitchen shelf", bookCount: 50, createdAt: "19 Mar 2026" },
-  { id: 4, name: "Danish crime", bookCount: 11, createdAt: "8 Jun 2026" },
-  { id: 3, name: "Design and type", bookCount: 9, createdAt: "27 Aug 2026" },
-  { id: 2, name: "Borrowed from Mum", bookCount: 4, createdAt: "2 Nov 2026" },
-  { id: 1, name: "Lent out", bookCount: 3, createdAt: "30 Nov 2026" },
-]);
+const shelves = ref([]);
 
 const isLoading = ref(true);
-const stale = ref(true);
+const loadError = ref("");
+const stale = ref(false);
 const syncedLabel = ref("09:12 this morning");
 const query = ref("");
 const draftName = ref("");
@@ -57,13 +50,27 @@ const confirmId = ref(null);
 const enteringId = ref(null);
 const nameInput = ref(null);
 
-let loadTimer = null;
-onMounted(() => {
-  loadTimer = setTimeout(() => {
+// My shelves only ever lists the signed-in user's own shelves: the server scopes the
+// list to the caller, so there is nothing to filter here. AC-016, AC-017.
+async function load() {
+  isLoading.value = true;
+  loadError.value = "";
+  const { data, error } = await api.GET("/api/shelves");
+  if (error) {
+    loadError.value = "Something went wrong loading your shelves. Try again.";
     isLoading.value = false;
-  }, 600);
-});
-onUnmounted(() => clearTimeout(loadTimer));
+    return;
+  }
+  shelves.value = (data ?? []).map((s) => ({
+    id: s.shelfId ?? "",
+    name: s.name ?? "",
+    bookCount: 0,
+    createdAt: "",
+  }));
+  isLoading.value = false;
+}
+
+onMounted(load);
 
 const filtered = computed(() => {
   const q = query.value.trim().toLowerCase();
@@ -171,10 +178,11 @@ function deleteShelf(shelf) {
   }
 }
 
-function refresh() {
+async function refresh() {
   stale.value = false;
   syncedLabel.value = "just now";
   notice.value = "";
+  await load();
 }
 
 function focusNameField() {
@@ -400,6 +408,31 @@ async function signOut() {
           ></li>
         </ul>
         <p v-if="isLoading" class="sr-only" role="status">Loading your shelves.</p>
+
+        <!-- error loading shelves -->
+        <div
+          v-else-if="loadError"
+          class="mt-[16px] flex flex-wrap items-center gap-[12px] rounded-[35px] px-[21px] py-[16px] text-[15px]"
+          role="alert"
+          data-testid="shelves-load-error"
+          :style="{ border: '1px solid ' + brand.primaryColor }"
+        >
+          <IconAlertCircle class="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span class="flex-1">{{ loadError }}</span>
+          <Button
+            type="button"
+            class="h-11 rounded-[99px] px-[21px] text-[15px] font-medium"
+            :class="[ease, focusRing]"
+            :style="{
+              background: glassStrong,
+              border: '1px solid ' + hair,
+              color: brand.primaryColor,
+              outlineColor: brand.accentColor,
+            }"
+            @click="load"
+            >Try again</Button
+          >
+        </div>
 
         <!-- first use -->
         <div

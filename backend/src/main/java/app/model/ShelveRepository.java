@@ -8,4 +8,7 @@ public interface ShelveRepository extends JpaRepository<Shelve, String> {
 
   /** The shelves owned by the given user with the given name (ignoring case). */
   List<Shelve> findByUserIdAndNameIgnoreCase(String userId, String name);
+
+  /** The shelves owned by the given user, oldest first. */
+  List<Shelve> findByUserIdOrderByCreatedAtAsc(String userId);
 }

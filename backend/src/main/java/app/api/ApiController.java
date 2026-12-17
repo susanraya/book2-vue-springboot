@@ -83,15 +83,6 @@ public class ApiController {
     return new MeResponse(user.getId(), user.getEmail());
   }
 
-  /** List the signed-in user's shelves (own only). */
-  @Operation(
-      operationId = "get_api_shelves",
-      summary = "List the signed-in user's shelves (own only).")
-  @GetMapping("/api/shelves")
-  public Map<String, String> getApiShelves(@AuthenticationPrincipal User user) {
-    return shelfService.listShelves(user);
-  }
-
   /** Rename a shelf the user owns; same validation and uniqueness as create. */
   @Operation(
       operationId = "patch_api_shelves_by_shelfid",

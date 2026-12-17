@@ -9,6 +9,7 @@ import app.model.ShelveRepository;
 import app.model.User;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -29,15 +30,9 @@ public class ShelfService {
     this.bookRepository = bookRepository;
   }
 
-  /** The signed-in user's shelves, as a map of shelf id to shelf name. */
-  public Map<String, String> listShelves(User user) {
-    Map<String, String> result = new LinkedHashMap<>();
-    for (Shelve shelf : shelveRepository.findAll()) {
-      if (shelf.getUser().getId().equals(user.getId())) {
-        result.put(shelf.getId(), shelf.getName());
-      }
-    }
-    return result;
+  /** The signed-in user's own shelves, oldest first; an empty list when they own none. */
+  public List<Shelve> listShelves(User user) {
+    return shelveRepository.findByUserIdOrderByCreatedAtAsc(user.getId());
   }
 
   /** Creates a shelf owned by the given user; rejects a name already used by this user. */

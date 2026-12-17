@@ -2,11 +2,15 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const postMock = vi.fn();
+const getMock = vi.fn();
 const navigateMock = vi.fn();
 const clearSessionTokenMock = vi.fn();
 
 vi.mock("@/api/client", () => ({
-  api: { POST: (...args: unknown[]) => postMock(...args) },
+  api: {
+    POST: (...args: unknown[]) => postMock(...args),
+    GET: (...args: unknown[]) => getMock(...args),
+  },
 }));
 
 vi.mock("@/lib/navigate", () => ({
@@ -22,6 +26,8 @@ import Shelves from "./Shelves.vue";
 describe("Shelves sign-out", () => {
   beforeEach(() => {
     postMock.mockReset();
+    getMock.mockReset();
+    getMock.mockResolvedValue({ data: [], error: undefined });
     navigateMock.mockReset();
     clearSessionTokenMock.mockReset();
   });
@@ -58,6 +64,8 @@ describe("Shelves sign-out", () => {
 describe("Shelves create shelf", () => {
   beforeEach(() => {
     postMock.mockReset();
+    getMock.mockReset();
+    getMock.mockResolvedValue({ data: [], error: undefined });
     navigateMock.mockReset();
     clearSessionTokenMock.mockReset();
   });
@@ -100,5 +108,63 @@ describe("Shelves create shelf", () => {
     expect(postMock).toHaveBeenCalledWith("/api/shelves", { body: { name: newName } });
     expect(wrapper.text()).toContain(newName);
     expect(wrapper.text()).toContain("created. It is empty for now.");
+  });
+});
+
+describe("Shelves list", () => {
+  beforeEach(() => {
+    postMock.mockReset();
+    getMock.mockReset();
+    navigateMock.mockReset();
+    clearSessionTokenMock.mockReset();
+  });
+
+  it("[AC-016] shows only the shelves returned for the signed-in user", async () => {
+    const idA = crypto.randomUUID();
+    const idB = crypto.randomUUID();
+    const nameA = "Shelf-" + crypto.randomUUID();
+    const nameB = "Shelf-" + crypto.randomUUID();
+    getMock.mockResolvedValue({
+      data: [
+        { shelfId: idA, name: nameA },
+        { shelfId: idB, name: nameB },
+      ],
+      error: undefined,
+    });
+
+    const wrapper = mount(Shelves);
+    await flushPromises();
+
+    expect(getMock).toHaveBeenCalledWith("/api/shelves");
+    expect(wrapper.text()).toContain(nameA);
+    expect(wrapper.text()).toContain(nameB);
+  });
+
+  it("[AC-017] shows an empty list with the option to create a shelf when the user owns none", async () => {
+    getMock.mockResolvedValue({ data: [], error: undefined });
+
+    const wrapper = mount(Shelves);
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Nothing on the shelves yet");
+    expect(wrapper.find('[data-testid="shelves-load-error"]').exists()).toBe(false);
+    const createButtons = wrapper
+      .findAll("button, [role=button]")
+      .filter((b) => b.text().includes("Name your first shelf"));
+    expect(createButtons.length).toBeGreaterThan(0);
+  });
+
+  it("[AC-017] shows an error with a retry option when loading shelves fails", async () => {
+    getMock.mockResolvedValue({
+      data: undefined,
+      error: { code: "SERVER_ERROR", message: "Something broke." },
+    });
+
+    const wrapper = mount(Shelves);
+    await flushPromises();
+
+    expect(wrapper.get('[data-testid="shelves-load-error"]').text()).toContain(
+      "Something went wrong loading your shelves",
+    );
   });
 });

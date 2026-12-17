@@ -7,14 +7,16 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Handler for the shelf creation endpoint of US-006. */
+/** Handlers for the shelf endpoints of US-006 and US-008. */
 @RestController
 public class ShelfController {
 
@@ -22,6 +24,16 @@ public class ShelfController {
 
   public ShelfController(ShelfService shelfService) {
     this.shelfService = shelfService;
+  }
+
+  /** List the signed-in user's shelves (own only). */
+  @Operation(
+      operationId = "get_api_shelves",
+      summary = "List the signed-in user's shelves (own only).")
+  @ApiResponse(responseCode = "200", description = "The signed-in user's own shelves")
+  @GetMapping("/api/shelves")
+  public List<ShelfResponse> getApiShelves(@AuthenticationPrincipal User user) {
+    return shelfService.listShelves(user).stream().map(ShelfResponse::from).toList();
   }
 
   /** Create a shelf; name 1-100 chars, unique per user. */

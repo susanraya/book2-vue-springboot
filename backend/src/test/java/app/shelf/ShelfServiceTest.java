@@ -71,4 +71,37 @@ class ShelfServiceTest {
     assertThat(created.getUser()).isEqualTo(userB);
     verify(shelveRepository).save(any(Shelve.class));
   }
+
+  @Test
+  void testAc016ListsOnlyTheSignedInUsersOwnShelves() {
+    User alice = new User();
+    alice.setId("user-alice");
+    Shelve fiction = new Shelve();
+    fiction.setId("shelf-1");
+    fiction.setUser(alice);
+    fiction.setName("Fiction");
+    Shelve sciFi = new Shelve();
+    sciFi.setId("shelf-2");
+    sciFi.setUser(alice);
+    sciFi.setName("Sci-Fi");
+    when(shelveRepository.findByUserIdOrderByCreatedAtAsc("user-alice"))
+        .thenReturn(List.of(fiction, sciFi));
+
+    List<Shelve> result = shelfService.listShelves(alice);
+
+    assertThat(result).containsExactly(fiction, sciFi);
+    assertThat(result).extracting(Shelve::getName).doesNotContain("Cookbooks");
+  }
+
+  @Test
+  void testAc017ReturnsAnEmptyListForAUserWithNoShelves() {
+    User carol = new User();
+    carol.setId("user-carol");
+    when(shelveRepository.findByUserIdOrderByCreatedAtAsc("user-carol"))
+        .thenReturn(Collections.emptyList());
+
+    List<Shelve> result = shelfService.listShelves(carol);
+
+    assertThat(result).isEmpty();
+  }
 }
