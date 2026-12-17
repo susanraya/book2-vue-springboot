@@ -104,4 +104,87 @@ class ShelfServiceTest {
 
     assertThat(result).isEmpty();
   }
+
+  @Test
+  void testAc018RenamesAnOwnedShelfToAnUnusedName() {
+    User maria = new User();
+    maria.setId("user-maria");
+    Shelve shelf = new Shelve();
+    shelf.setId("shelf-100");
+    shelf.setUser(maria);
+    shelf.setName("Sci-Fi");
+    when(shelveRepository.findById("shelf-100")).thenReturn(java.util.Optional.of(shelf));
+    when(shelveRepository.findByUserIdAndNameIgnoreCase("user-maria", "Science Fiction"))
+        .thenReturn(Collections.emptyList());
+    when(shelveRepository.save(any(Shelve.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+
+    Shelve renamed = shelfService.renameShelf(maria, "shelf-100", "Science Fiction");
+
+    assertThat(renamed.getName()).isEqualTo("Science Fiction");
+    verify(shelveRepository).save(shelf);
+  }
+
+  @Test
+  void testAc018AllowsRenamingAShelfToItsOwnCurrentName() {
+    User maria = new User();
+    maria.setId("user-maria");
+    Shelve shelf = new Shelve();
+    shelf.setId("shelf-100");
+    shelf.setUser(maria);
+    shelf.setName("Sci-Fi");
+    when(shelveRepository.findById("shelf-100")).thenReturn(java.util.Optional.of(shelf));
+    when(shelveRepository.findByUserIdAndNameIgnoreCase("user-maria", "Sci-Fi"))
+        .thenReturn(List.of(shelf));
+    when(shelveRepository.save(any(Shelve.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+
+    Shelve renamed = shelfService.renameShelf(maria, "shelf-100", "Sci-Fi");
+
+    assertThat(renamed.getName()).isEqualTo("Sci-Fi");
+  }
+
+  @Test
+  void testAc019RejectsRenamingToANameUsedByAnotherOfTheOwnersShelves() {
+    User maria = new User();
+    maria.setId("user-maria");
+    Shelve sciFi = new Shelve();
+    sciFi.setId("shelf-100");
+    sciFi.setUser(maria);
+    sciFi.setName("Sci-Fi");
+    Shelve fantasy = new Shelve();
+    fantasy.setId("shelf-101");
+    fantasy.setUser(maria);
+    fantasy.setName("Fantasy");
+    when(shelveRepository.findById("shelf-100")).thenReturn(java.util.Optional.of(sciFi));
+    when(shelveRepository.findByUserIdAndNameIgnoreCase("user-maria", "Fantasy"))
+        .thenReturn(List.of(fantasy));
+
+    assertThatThrownBy(() -> shelfService.renameShelf(maria, "shelf-100", "Fantasy"))
+        .isInstanceOf(ApiException.class)
+        .extracting(exception -> ((ApiException) exception).getErrorCode())
+        .isEqualTo(ErrorCode.SHELF_NAME_ALREADY_USED);
+
+    verify(shelveRepository, never()).save(any(Shelve.class));
+  }
+
+  @Test
+  void testAc018RejectsRenamingAShelfOwnedByAnotherUser() {
+    User maria = new User();
+    maria.setId("user-maria");
+    User diego = new User();
+    diego.setId("user-diego");
+    Shelve shelf = new Shelve();
+    shelf.setId("shelf-100");
+    shelf.setUser(maria);
+    shelf.setName("Sci-Fi");
+    when(shelveRepository.findById("shelf-100")).thenReturn(java.util.Optional.of(shelf));
+
+    assertThatThrownBy(() -> shelfService.renameShelf(diego, "shelf-100", "Diego's Shelf"))
+        .isInstanceOf(ApiException.class)
+        .extracting(exception -> ((ApiException) exception).getErrorCode())
+        .isEqualTo(ErrorCode.NOT_AUTHENTICATED);
+
+    verify(shelveRepository, never()).save(any(Shelve.class));
+  }
 }

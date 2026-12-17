@@ -48,9 +48,18 @@ public class ShelfService {
     return shelveRepository.save(shelf);
   }
 
-  /** Renames a shelf the given user owns. */
+  /**
+   * Renames a shelf the given user owns; rejects a name already used by another of the user's
+   * shelves.
+   */
   public Shelve renameShelf(User user, String shelfId, String name) {
     Shelve shelf = ownedShelf(user, shelfId);
+    boolean takenByAnotherShelf =
+        shelveRepository.findByUserIdAndNameIgnoreCase(user.getId(), name).stream()
+            .anyMatch(other -> !other.getId().equals(shelf.getId()));
+    if (takenByAnotherShelf) {
+      throw new ApiException(ErrorCode.SHELF_NAME_ALREADY_USED);
+    }
     shelf.setName(name);
     return shelveRepository.save(shelf);
   }

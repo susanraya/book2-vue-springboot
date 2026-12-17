@@ -86,17 +86,6 @@ function basicNameProblem(name) {
   return "";
 }
 
-function validate(name, selfId) {
-  const problem = basicNameProblem(name);
-  if (problem) return problem;
-  const trimmed = name.trim();
-  const clash = shelves.value.find(
-    (s) => s.id !== selfId && s.name.toLowerCase() === trimmed.toLowerCase(),
-  );
-  if (clash) return 'That name is taken. You already have a shelf called "' + clash.name + '".';
-  return "";
-}
-
 // Creating a shelf goes through the API so a name already used by the signed-in user is
 // rejected server-side: a successful creation still adds the new shelf locally. AC-014.
 async function createShelf() {
@@ -140,13 +129,31 @@ function startRename(shelf) {
   editError.value = "";
 }
 
-function saveRename(shelf) {
-  const problem = validate(editName.value, shelf.id);
+// Renaming goes through the API so a name already used by another of the user's
+// shelves, or one that is empty or too long, is rejected server-side with the
+// matching message. AC-018, AC-019, AC-020.
+async function saveRename(shelf) {
+  const problem = basicNameProblem(editName.value);
   editError.value = problem;
   if (problem) return;
+
+  const trimmed = editName.value.trim();
+  const { data, error } = await api.PATCH("/api/shelves/{shelfId}", {
+    params: { path: { shelfId: shelf.id } },
+    body: { name: trimmed },
+  });
+  if (error) {
+    editError.value =
+      error.code === "SHELF_NAME_ALREADY_USED"
+        ? 'That name is taken. You already have a shelf called "' + trimmed + '".'
+        : error.message || "Something went wrong renaming the shelf. Try again.";
+    return;
+  }
+
   const old = shelf.name;
-  shelf.name = editName.value.trim();
+  shelf.name = data?.name ?? trimmed;
   editingId.value = null;
+  editError.value = "";
   flash.value = 'Renamed "' + old + '" to "' + shelf.name + '".';
 }
 

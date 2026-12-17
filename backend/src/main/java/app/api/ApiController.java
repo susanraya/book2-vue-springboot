@@ -87,6 +87,19 @@ public class ApiController {
   @Operation(
       operationId = "patch_api_shelves_by_shelfid",
       summary = "Rename a shelf the user owns; same validation and uniqueness as create.")
+  @ApiResponse(responseCode = "200", description = "The shelf was renamed")
+  @ApiResponse(
+      responseCode = "400",
+      description = "The name is missing or longer than 100 characters",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
+  @ApiResponse(
+      responseCode = "401",
+      description = "No shelf with this id is owned by the signed-in user",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
+  @ApiResponse(
+      responseCode = "409",
+      description = "The signed-in user already has another shelf with this name",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
   @PatchMapping("/api/shelves/{shelfId}")
   public ShelfResponse patchApiShelvesByShelfid(
       @AuthenticationPrincipal User user,

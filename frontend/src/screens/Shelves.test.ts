@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const postMock = vi.fn();
 const getMock = vi.fn();
+const patchMock = vi.fn();
 const navigateMock = vi.fn();
 const clearSessionTokenMock = vi.fn();
 
@@ -10,6 +11,7 @@ vi.mock("@/api/client", () => ({
   api: {
     POST: (...args: unknown[]) => postMock(...args),
     GET: (...args: unknown[]) => getMock(...args),
+    PATCH: (...args: unknown[]) => patchMock(...args),
   },
 }));
 
@@ -166,5 +168,81 @@ describe("Shelves list", () => {
     expect(wrapper.get('[data-testid="shelves-load-error"]').text()).toContain(
       "Something went wrong loading your shelves",
     );
+  });
+});
+
+describe("Shelves rename shelf", () => {
+  beforeEach(() => {
+    postMock.mockReset();
+    getMock.mockReset();
+    patchMock.mockReset();
+    navigateMock.mockReset();
+    clearSessionTokenMock.mockReset();
+  });
+
+  async function mountWithOneShelf() {
+    const id = crypto.randomUUID();
+    const name = "Shelf-" + crypto.randomUUID();
+    getMock.mockResolvedValue({
+      data: [{ shelfId: id, name }],
+      error: undefined,
+    });
+
+    const wrapper = mount(Shelves);
+    await flushPromises();
+    await wrapper.get(`[aria-label="Rename the shelf ${name}"]`).trigger("click");
+    return { wrapper, id, name };
+  }
+
+  it("[AC-018] renames the shelf to a valid, unused name", async () => {
+    const { wrapper, id, name } = await mountWithOneShelf();
+    const newName = "Shelf-" + crypto.randomUUID();
+
+    patchMock.mockResolvedValue({ data: { shelfId: id, name: newName }, error: undefined });
+    await wrapper.get("#rename-" + id).setValue(newName);
+    await wrapper.findAll("form")[1].trigger("submit");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain(newName);
+    expect(wrapper.text()).toContain('Renamed "' + name + '" to "' + newName + '".');
+  });
+
+  it("[AC-019] shows a name-is-taken message and keeps the old name when the API rejects a duplicate", async () => {
+    const { wrapper, id, name } = await mountWithOneShelf();
+    const clashedName = "Shelf-" + crypto.randomUUID();
+
+    patchMock.mockResolvedValue({
+      data: undefined,
+      error: { code: "SHELF_NAME_ALREADY_USED", message: "A shelf with this name already exists." },
+    });
+    await wrapper.get("#rename-" + id).setValue(clashedName);
+    await wrapper.findAll("form")[1].trigger("submit");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("That name is taken");
+    expect(wrapper.text()).toContain(name);
+  });
+
+  it("[AC-020] rejects an empty name and tells the user why, without calling the API", async () => {
+    const { wrapper, id } = await mountWithOneShelf();
+
+    await wrapper.get("#rename-" + id).setValue("   ");
+    await wrapper.findAll("form")[1].trigger("submit");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Enter a name for the shelf.");
+    expect(patchMock).not.toHaveBeenCalled();
+  });
+
+  it("[AC-020] rejects a name longer than 100 characters and tells the user why, without calling the API", async () => {
+    const { wrapper, id } = await mountWithOneShelf();
+    const tooLong = "a".repeat(101);
+
+    await wrapper.get("#rename-" + id).setValue(tooLong);
+    await wrapper.findAll("form")[1].trigger("submit");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Keep the name to 100 characters");
+    expect(patchMock).not.toHaveBeenCalled();
   });
 });
