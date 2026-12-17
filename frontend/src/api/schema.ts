@@ -164,13 +164,30 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        SignupRequest: {
-            email: string;
-            password: string;
+        ShelfRequest: {
+            name: string;
         };
         ApiError: {
             code?: string;
             message?: string;
+        };
+        ShelfResponse: {
+            shelfId?: string;
+            name?: string;
+        };
+        BookRequest: {
+            title: string;
+            author: string;
+        };
+        BookResponse: {
+            bookId?: string;
+            title?: string;
+            author?: string;
+            isRead?: boolean;
+        };
+        SignupRequest: {
+            email: string;
+            password: string;
         };
         SignupResponse: {
             userId?: string;
@@ -186,6 +203,9 @@ export interface components {
         };
         LoginResponse: {
             sessionToken?: string;
+        };
+        BookPatchRequest: {
+            isRead?: boolean;
         };
         MeResponse: {
             userId?: string;
@@ -229,17 +249,37 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShelfRequest"];
+            };
+        };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description The shelf was created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["ShelfResponse"];
+                };
+            };
+            /** @description The name is missing or longer than 100 characters */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The signed-in user already has a shelf with this name */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -277,7 +317,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -285,9 +329,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["BookResponse"];
                 };
             };
         };
@@ -429,7 +471,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShelfRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -437,9 +483,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["ShelfResponse"];
                 };
             };
         };
@@ -477,7 +521,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookPatchRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -485,9 +533,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["BookResponse"];
                 };
             };
         };

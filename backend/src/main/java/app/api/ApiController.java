@@ -92,16 +92,6 @@ public class ApiController {
     return shelfService.listShelves(user);
   }
 
-  /** Create a shelf; name 1-100 chars, unique per user. */
-  @Operation(
-      operationId = "post_api_shelves",
-      summary = "Create a shelf; name 1-100 chars, unique per user.")
-  @PostMapping("/api/shelves")
-  public ShelfResponse postApiShelves(
-      @AuthenticationPrincipal User user, @Valid @RequestBody ShelfRequest body) {
-    return ShelfResponse.from(shelfService.createShelf(user, body.name()));
-  }
-
   /** Rename a shelf the user owns; same validation and uniqueness as create. */
   @Operation(
       operationId = "patch_api_shelves_by_shelfid",

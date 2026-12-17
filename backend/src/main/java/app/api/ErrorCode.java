@@ -8,7 +8,8 @@ public enum ErrorCode {
   SIGN_IN_FAILED(HttpStatus.UNAUTHORIZED, "The email or password is incorrect."),
   VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "One or more fields are invalid."),
   NOT_AUTHENTICATED(
-      HttpStatus.UNAUTHORIZED, "No valid session was presented; sign in and try again.");
+      HttpStatus.UNAUTHORIZED, "No valid session was presented; sign in and try again."),
+  SHELF_NAME_ALREADY_USED(HttpStatus.CONFLICT, "A shelf with this name already exists.");
 
   private final HttpStatus status;
   private final String message;
